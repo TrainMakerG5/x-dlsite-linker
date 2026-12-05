@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>X DLsite Code Linker 設定</title>
+    <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+    <main class="container">
+        <header class="header-row">
+            <h1 class="title">X DLsite Code Linker</h1>
+            <label class="toggle-switch" title="リンク化のオン・オフを切り替える">
+                <input id="enabledToggle" type="checkbox" aria-label="リンク化を有効にする">
+                <span class="toggle-slider"></span>
+            </label>
+        </header>
+
+        <div id="settingsBody">
+            <section class="section">
+                <h2 class="section-title">表示形式</h2>
+                <label class="option">
+                    <input type="radio" name="displayMode" value="code">
+                    <span>作品コードのままリンク化する</span>
+                </label>
+                <label class="option">
+                    <input type="radio" name="displayMode" value="url">
+                    <span>作品URLに置き換える</span>
+                </label>
+            </section>
+
+            <section class="section">
+                <h2 class="section-title">クリック時の動作</h2>
+                <label class="option">
+                    <input type="radio" name="r18Action" value="confirm">
+                    <span>対象フロアは確認ダイアログを表示する</span>
+                </label>
+                <label class="option">
+                    <input type="radio" name="r18Action" value="block">
+                    <span>対象フロアと判定不能の作品をブロックする</span>
+                </label>
+                <label class="option">
+                    <input type="radio" name="r18Action" value="allow">
+                    <span>判定せずそのまま開く</span>
+                </label>
+            </section>
+
+            <section class="section">
+                <h2 class="section-title">対象コード・対象フロア</h2>
+                <p id="configSummary" class="summary-text"></p>
+                <button id="openOptionsBtn" type="button" class="primary-btn">対象フロア・詳細設定を開く</button>
+            </section>
+        </div>
+
+        <section class="section footer">
+            <div class="cache-row">
+                <span id="cacheCount" class="cache-count">キャッシュ: 読み込み中...</span>
+                <button id="clearCacheBtn" type="button" class="clear-btn">クリア</button>
+            </div>
+            <p id="statusText" class="status-text" aria-live="polite"></p>
+        </section>
+    </main>
+    <script src="shared.js"></script>
+    <script src="popup.js"></script>
+</body>
+</html>

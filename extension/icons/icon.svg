@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+    <defs>
+        <clipPath id="upperCross">
+            <rect x="-64" y="-64" width="128" height="64" />
+        </clipPath>
+    </defs>
+
+    <!-- 角丸ダークネイビー背景と控えめな枠線 -->
+    <rect x="4" y="4" width="120" height="120" rx="28" fill="#15202b" stroke="#38444d" stroke-width="6" />
+
+    <!-- 45度傾けた2色のリンク（鎖）モチーフ -->
+    <g transform="translate(64 64) rotate(-45)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <!-- 右上側の輪っか（ブルー・背面パス） -->
+        <rect x="-8" y="-15" width="46" height="30" rx="15" stroke="#1d9bf0" stroke-width="10.5" />
+
+        <!-- 左下側の輪っか（白・交差部の隙間マスク＋本体） -->
+        <rect x="-38" y="-15" width="46" height="30" rx="15" stroke="#15202b" stroke-width="16" />
+        <rect x="-38" y="-15" width="46" height="30" rx="15" stroke="#f7f9f9" stroke-width="10.5" />
+
+        <!-- 上側の交差点のみブルーを前面に重ねて鎖の絡みを表現 -->
+        <g clip-path="url(#upperCross)">
+            <rect x="-8" y="-15" width="46" height="30" rx="15" stroke="#15202b" stroke-width="16" />
+            <rect x="-8" y="-15" width="46" height="30" rx="15" stroke="#1d9bf0" stroke-width="10.5" />
+        </g>
+    </g>
+</svg>

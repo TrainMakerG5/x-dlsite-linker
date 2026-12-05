@@ -1,0 +1,14 @@
+# OS / エディタ生成ファイル
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+.vscode/
+.idea/
+
+# パッケージ・ビルド成果物
+*.zip
+*.crx
+*.pem
+dist/

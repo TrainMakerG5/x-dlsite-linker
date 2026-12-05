@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>X DLsite Code Linker 設定</title>
+    <link rel="stylesheet" href="options.css">
+</head>
+<body>
+    <main class="page">
+        <header class="page-header">
+            <div>
+                <h1 class="page-title">X DLsite Code Linker 設定</h1>
+                <p class="page-description">Xのポスト本文やプロフィール欄にあるDLsite作品コード（RJ / BJ / VJ）のリンク化と、クリック時のフロア別動作を設定します。</p>
+            </div>
+            <button id="resetSettingsBtn" type="button" class="secondary-btn">初期設定に戻す</button>
+        </header>
+
+        <p id="statusBanner" class="status-banner" aria-live="polite"></p>
+
+        <section class="card">
+            <div class="toggle-row">
+                <div>
+                    <h2 class="card-title">リンク化を有効にする</h2>
+                    <p class="card-description toggle-row-description">オフにすると、ポスト本文やプロフィール欄の作品コードはリンク化されません。</p>
+                </div>
+                <label class="toggle-switch" title="リンク化のオン・オフを切り替える">
+                    <input id="enabledToggle" type="checkbox" aria-label="リンク化を有効にする">
+                    <span class="toggle-slider"></span>
+                </label>
+            </div>
+            <p id="pausedNotice" class="notice-box notice-box--spaced" hidden>現在はリンク化が一時停止されています。再開するには上のスイッチをオンにしてください。</p>
+        </section>
+
+        <section class="card">
+            <h2 class="card-title">リンク化する作品コード</h2>
+            <p class="card-description">ポスト本文やプロフィール欄から検出してリンクに変換する作品コードの種類を選択します。</p>
+            <div id="prefixList" class="prefix-grid"></div>
+        </section>
+
+        <section class="card">
+            <h2 class="card-title">リンクの表示形式</h2>
+            <div class="radio-list">
+                <label class="choice-row">
+                    <input type="radio" name="displayMode" value="code">
+                    <span>作品コードのままリンク化する（例: RJ12345678）</span>
+                </label>
+                <label class="choice-row">
+                    <input type="radio" name="displayMode" value="url">
+                    <span>作品URLに置き換える</span>
+                </label>
+            </div>
+        </section>
+
+        <section class="card">
+            <h2 class="card-title">クリック時の動作</h2>
+            <p class="card-description">リンクを左クリックした際、下のチェックリストで選択した対象フロアの作品に対する動作を選びます。</p>
+            <div class="radio-list">
+                <label class="choice-row">
+                    <input type="radio" name="r18Action" value="confirm">
+                    <span>対象フロアの作品は確認ダイアログを表示する</span>
+                </label>
+                <label class="choice-row">
+                    <input type="radio" name="r18Action" value="block">
+                    <span>対象フロアと判定不能の作品をブロックする</span>
+                </label>
+                <label class="choice-row">
+                    <input type="radio" name="r18Action" value="allow">
+                    <span>判定せずそのまま開く（事前通信を行わない）</span>
+                </label>
+            </div>
+        </section>
+
+        <section id="floorSection" class="card">
+            <div class="card-header-row">
+                <div>
+                    <h2 class="card-title">確認・ブロックの対象フロア</h2>
+                    <p class="card-description">チェックを入れたフロアの作品をクリックしたときに、確認ダイアログの表示またはブロックを行います。</p>
+                </div>
+                <span id="selectedFloorSummary" class="badge">0 / 0 フロア選択中</span>
+            </div>
+
+            <p id="allowModeNotice" class="notice-box" hidden>現在は「判定せずそのまま開く」が選択されているため、クリック時のフロア判定は行われません。</p>
+
+            <div class="preset-actions">
+                <button id="selectR18Btn" type="button" class="secondary-btn">R18フロアのみ選択する</button>
+                <button id="selectAllFloorsBtn" type="button" class="secondary-btn">すべてのフロアを選択する</button>
+                <button id="clearAllFloorsBtn" type="button" class="secondary-btn">すべての選択を解除する</button>
+            </div>
+
+            <div class="floor-group">
+                <h3 class="floor-group-title floor-group-title--r18">成人向け（R18）フロア</h3>
+                <div id="r18FloorList" class="floor-grid"></div>
+            </div>
+
+            <div class="floor-group">
+                <h3 class="floor-group-title floor-group-title--all-ages">全年齢フロア</h3>
+                <div id="allAgesFloorList" class="floor-grid"></div>
+            </div>
+        </section>
+
+        <section class="card">
+            <h2 class="card-title">判定キャッシュ</h2>
+            <p class="card-description">一度確認した作品コードのフロア情報をローカルに保持し、重複通信を抑えます。オフにすると毎回確認し、保存済みキャッシュも削除されます。</p>
+            <div id="cacheTtlList" class="cache-ttl-grid"></div>
+            <div class="cache-panel">
+                <p id="cacheCount" class="cache-count-text">キャッシュ: 読み込み中...</p>
+                <button id="clearCacheBtn" type="button" class="secondary-btn">キャッシュをクリアする</button>
+            </div>
+        </section>
+    </main>
+
+    <script src="shared.js"></script>
+    <script src="options.js"></script>
+</body>
+</html>

@@ -1,0 +1,121 @@
+/* Xのライトモード・ダークモード双方で視認しやすいリンクスタイルを設定します。 */
+a.x-rj-linker-link {
+    color: rgb(29, 155, 240);
+    text-decoration: none;
+    word-break: break-all;
+}
+
+a.x-rj-linker-link:hover {
+    text-decoration: underline;
+}
+
+a.x-rj-linker-link.x-rj-linker-checking {
+    opacity: 0.65;
+    cursor: wait;
+}
+
+/* 確認ダイアログのオーバーレイとカードです。 */
+.x-rj-linker-modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 2147483646;
+    background: rgba(0, 0, 0, 0.55);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Kaku Gothic ProN", "Yu Gothic UI", sans-serif;
+}
+
+.x-rj-linker-modal {
+    --x-rj-accent: #f4212e;
+    --x-rj-accent-hover: #dc1d29;
+    --x-rj-accent-text: #ffffff;
+    width: 100%;
+    max-width: 400px;
+    background: #15202b;
+    color: #f7f9f9;
+    border: 1px solid #38444d;
+    border-radius: 14px;
+    padding: 20px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+
+.x-rj-linker-modal--all-ages {
+    --x-rj-accent: #1d9bf0;
+    --x-rj-accent-hover: #1a8cd8;
+    --x-rj-accent-text: #ffffff;
+}
+
+.x-rj-linker-modal--unknown {
+    --x-rj-accent: #ffad1f;
+    --x-rj-accent-hover: #e59812;
+    --x-rj-accent-text: #0f1419;
+}
+
+.x-rj-linker-modal-title {
+    margin: 0 0 10px 0;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--x-rj-accent);
+}
+
+.x-rj-linker-modal-body {
+    margin: 0 0 18px 0;
+    font-size: 14px;
+    line-height: 1.6;
+    color: #d9d9d9;
+}
+
+.x-rj-linker-modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+.x-rj-linker-btn {
+    border: none;
+    border-radius: 9999px;
+    padding: 8px 16px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.x-rj-linker-btn-cancel {
+    background: transparent;
+    color: #f7f9f9;
+    border: 1px solid #536471;
+}
+
+.x-rj-linker-btn-cancel:hover {
+    background: rgba(239, 243, 244, 0.1);
+}
+
+.x-rj-linker-btn-open {
+    background: var(--x-rj-accent);
+    color: var(--x-rj-accent-text);
+}
+
+.x-rj-linker-btn-open:hover {
+    background: var(--x-rj-accent-hover);
+}
+
+/* ブロック時やエラー時に表示する控えめなトースト通知です。 */
+.x-rj-linker-toast {
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    z-index: 2147483647;
+    max-width: 360px;
+    background: #15202b;
+    color: #f7f9f9;
+    border: 1px solid #38444d;
+    border-left: 4px solid #f4212e;
+    border-radius: 10px;
+    padding: 12px 16px;
+    font-size: 13px;
+    line-height: 1.5;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Kaku Gothic ProN", "Yu Gothic UI", sans-serif;
+}
