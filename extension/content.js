@@ -13,10 +13,14 @@
 
     const WORK_CODE_REGEX = createWorkCodeRegex();
     const TARGET_TEXT_SELECTOR = '[data-testid="tweetText"], [data-testid="UserDescription"]';
+    const URL_CHAR_REGEX = /[A-Za-z0-9\-._~:/?#[\]@!$&'()*+,;=%]/;
+    const URL_PREFIX_REGEX = /(?:https?:\/\/|www\.|dlsite\.com\/|product_id\/)/i;
 
     let currentSettings = normalizeSettings(DEFAULT_SETTINGS);
     let toastTimerId = null;
     let activeModalCloser = null;
+    const pendingContainers = new Set();
+    let flushScheduled = false;
 
     /**
      * 指定されたDLsite作品URLを新しいタブで開きます。
@@ -338,13 +342,36 @@
     }
 
     /**
+     * 検出された作品コードがURLの一部として書かれているかどうかを判定します。
+     *
+     * @param {string} text - 元のテキスト全体です。
+     * @param {number} startIndex - 作品コードの開始位置です。
+     * @param {number} endIndex - 作品コードの終了位置です。
+     * @returns {boolean} URLの一部とみなせる場合は true です。
+     */
+    function isInsideUrl(text, startIndex, endIndex) {
+        const afterText = text.slice(endIndex, endIndex + 5);
+        if (/^\.html/i.test(afterText)) {
+            return true;
+        }
+
+        // 作品コードの直前に連続するURL構成文字だけをさかのぼって確認します。
+        let cursor = startIndex;
+        while (cursor > 0 && URL_CHAR_REGEX.test(text[cursor - 1])) {
+            cursor -= 1;
+        }
+        const beforeToken = text.slice(cursor, startIndex);
+        return URL_PREFIX_REGEX.test(beforeToken);
+    }
+
+    /**
      * テキストノード内の作品コードをDLsite作品URLのリンク要素へ置き換えます。
      *
      * @param {Text} textNode - 処理対象のテキストノードです。
      */
     function replaceTextNode(textNode) {
         const text = textNode.nodeValue;
-        if (!text || !currentSettings.enabled || currentSettings.enabledPrefixes.length === 0) {
+        if (!text || !textNode.isConnected || !currentSettings.enabled || currentSettings.enabledPrefixes.length === 0) {
             return;
         }
 
@@ -369,9 +396,7 @@
             const endIndex = startIndex + matchedText.length;
 
             // すでにURLの一部として書かれているテキストは除外します。
-            const beforeText = text.slice(Math.max(0, startIndex - 20), startIndex);
-            const afterText = text.slice(endIndex, endIndex + 5);
-            if (/product_id\/$/i.test(beforeText) || /^\.html/i.test(afterText)) {
+            if (isInsideUrl(text, startIndex, endIndex)) {
                 continue;
             }
 
@@ -409,7 +434,7 @@
             fragment.appendChild(document.createTextNode(text.slice(lastIndex)));
         }
 
-        if (textNode.parentNode) {
+        if (textNode.isConnected && textNode.parentNode) {
             textNode.parentNode.replaceChild(fragment, textNode);
         }
     }
@@ -422,6 +447,7 @@
     function processTextContainer(containerElement) {
         if (
             !containerElement ||
+            !containerElement.isConnected ||
             containerElement.isContentEditable ||
             !currentSettings.enabled ||
             currentSettings.enabledPrefixes.length === 0
@@ -502,30 +528,51 @@
     }
 
     /**
+     * キューに溜まった対象本文要素を次の描画フレームでまとめて処理します。
+     */
+    function scheduleContainerFlush() {
+        if (flushScheduled) {
+            return;
+        }
+        flushScheduled = true;
+        requestAnimationFrame(() => {
+            flushScheduled = false;
+            if (!currentSettings.enabled || currentSettings.enabledPrefixes.length === 0) {
+                pendingContainers.clear();
+                return;
+            }
+            const batch = [...pendingContainers];
+            pendingContainers.clear();
+            for (const container of batch) {
+                if (container.isConnected) {
+                    processTextContainer(container);
+                }
+            }
+        });
+    }
+
+    /**
      * 設定変更時に既存のリンク表示および有効状態を同期します。
+     * React が管理する隣接テキストノードへ影響させないため、親要素の normalize() は行いません。
      *
      * @param {boolean} shouldRescan - 対象コード種別または全体オン・オフが変更されたかどうかです。
      */
     function syncExistingLinks(shouldRescan = false) {
-        const links = document.querySelectorAll('a[data-rj-linker="true"]');
-        const parentsToNormalize = new Set();
+        if (!currentSettings.enabled || currentSettings.enabledPrefixes.length === 0) {
+            pendingContainers.clear();
+        }
 
+        const links = document.querySelectorAll('a[data-rj-linker="true"]');
         for (const link of links) {
             const code = link.dataset.rjCode || "";
             if (!currentSettings.enabled || (shouldRescan && !isPrefixEnabled(code))) {
                 const originalText = link.dataset.rjOriginal || code;
-                const parent = link.parentNode;
-                if (parent) {
-                    parent.replaceChild(document.createTextNode(originalText), link);
-                    parentsToNormalize.add(parent);
+                if (link.isConnected && link.parentNode) {
+                    link.parentNode.replaceChild(document.createTextNode(originalText), link);
                 }
             } else {
                 applyLinkDisplayText(link);
             }
-        }
-
-        for (const parent of parentsToNormalize) {
-            parent.normalize();
         }
 
         if (shouldRescan && currentSettings.enabled && currentSettings.enabledPrefixes.length > 0) {
@@ -574,29 +621,27 @@
             if (!currentSettings.enabled || currentSettings.enabledPrefixes.length === 0) {
                 return;
             }
-            const changedContainers = new Set();
             for (const mutation of mutations) {
                 const target = mutation.target;
                 const parent = target instanceof Element ? target : target.parentElement;
                 const container = parent?.closest(TARGET_TEXT_SELECTOR);
                 if (container) {
-                    changedContainers.add(container);
+                    pendingContainers.add(container);
                     continue;
                 }
                 for (const addedNode of mutation.addedNodes) {
                     if (addedNode.nodeType === Node.ELEMENT_NODE) {
-                        collectTextContainers(addedNode, changedContainers);
+                        collectTextContainers(addedNode, pendingContainers);
                     }
                 }
             }
-            for (const container of changedContainers) {
-                processTextContainer(container);
+            if (pendingContainers.size > 0) {
+                scheduleContainerFlush();
             }
         });
 
         observer.observe(document.body, {
             childList: true,
-            characterData: true,
             subtree: true
         });
     }

@@ -46,9 +46,6 @@ async function updateCacheCount(type = "GET_CACHE_COUNT") {
     const clearBtn = document.getElementById("clearCacheBtn");
 
     if (currentSettings.cacheTtlDays === 0) {
-        if (type === "CLEAR_CACHE") {
-            await chrome.runtime.sendMessage({ type }).catch(() => null);
-        }
         cacheEl.textContent = "キャッシュ: オフ";
         clearBtn.disabled = true;
         return true;
@@ -176,7 +173,7 @@ function renderFloorCheckboxes() {
 /**
  * 設定オブジェクトの内容をフォームUIへ反映します。
  *
- * @param {{ displayMode: string, r18Action: string, enabledPrefixes: string[], targetFloors: string[] }} settings - 正規化済み設定です。
+ * @param {{ enabled: boolean, displayMode: string, r18Action: string, enabledPrefixes: string[], targetFloors: string[], cacheTtlDays: number }} settings - 正規化済み設定です。
  */
 function applySettingsToForm(settings) {
     currentSettings = settings;
@@ -203,6 +200,11 @@ function applySettingsToForm(settings) {
     const prefixSet = new Set(settings.enabledPrefixes);
     for (const checkbox of document.querySelectorAll('input[name="enabledPrefix"]')) {
         checkbox.checked = prefixSet.has(checkbox.value);
+    }
+
+    const noPrefixNotice = document.getElementById("noPrefixNotice");
+    if (noPrefixNotice) {
+        noPrefixNotice.hidden = settings.enabledPrefixes.length > 0;
     }
 
     const floorSet = new Set(settings.targetFloors);
@@ -246,11 +248,12 @@ function getCheckedFloors() {
 /**
  * 設定の一部または全体を直列化して保存し、フォームUIへ反映します。
  *
- * @param {Partial<{ displayMode: string, r18Action: string, enabledPrefixes: string[], targetFloors: string[] }>} partial - 更新する設定項目です。
+ * @param {Partial<{ enabled: boolean, displayMode: string, r18Action: string, enabledPrefixes: string[], targetFloors: string[], cacheTtlDays: number }>} partial - 更新する設定項目です。
  * @param {string} statusMessage - 保存成功時に表示するメッセージです。
  * @returns {Promise<void>} 保存完了を示すPromiseです。
  */
 function saveSettings(partial, statusMessage) {
+    const previousSettings = currentSettings;
     const nextSettings = normalizeSettings({ ...currentSettings, ...partial });
     applySettingsToForm(nextSettings);
 
@@ -267,6 +270,7 @@ function saveSettings(partial, statusMessage) {
     });
 
     saveQueue = operation.catch(() => {
+        applySettingsToForm(previousSettings);
         showStatus("設定の保存に失敗しました。");
     });
     return saveQueue;

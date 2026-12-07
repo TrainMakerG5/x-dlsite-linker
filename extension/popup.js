@@ -8,6 +8,7 @@ const {
 } = globalThis.DLsiteLinkerShared;
 
 let statusTimerId = null;
+let saveQueue = Promise.resolve();
 let currentSettings = normalizeSettings(DEFAULT_SETTINGS);
 
 /**
@@ -90,6 +91,38 @@ function applySettingsToPopup(settings) {
 }
 
 /**
+ * 設定の一部を直列化して保存し、失敗時はUIを元の状態へ戻します。
+ *
+ * @param {Partial<{ enabled: boolean, displayMode: string, r18Action: string }>} partial - 更新する設定項目です。
+ * @param {string} statusMessage - 保存成功時に表示するメッセージです。
+ * @param {string} errorMessage - 保存失敗時に表示するメッセージです。
+ * @returns {Promise<void>} 保存完了を示すPromiseです。
+ */
+function saveSettings(partial, statusMessage, errorMessage) {
+    const previousSettings = currentSettings;
+    const nextSettings = normalizeSettings({ ...currentSettings, ...partial });
+    applySettingsToPopup(nextSettings);
+
+    const payload = {};
+    for (const key of Object.keys(partial)) {
+        if (Object.prototype.hasOwnProperty.call(nextSettings, key)) {
+            payload[key] = nextSettings[key];
+        }
+    }
+
+    const operation = saveQueue.then(async () => {
+        await chrome.storage.sync.set(payload);
+        showStatus(statusMessage);
+    });
+
+    saveQueue = operation.catch(() => {
+        applySettingsToPopup(previousSettings);
+        showStatus(errorMessage);
+    });
+    return saveQueue;
+}
+
+/**
  * ポップアップの初期化処理を行います。
  */
 async function initPopup() {
@@ -101,36 +134,32 @@ async function initPopup() {
         showStatus("設定の読み込みに失敗しました。");
     }
 
-    document.getElementById("enabledToggle").addEventListener("change", async (event) => {
+    document.getElementById("enabledToggle").addEventListener("change", (event) => {
         const enabled = event.target.checked;
-        try {
-            await chrome.storage.sync.set({ enabled });
-            showStatus(enabled ? "リンク化を有効にしました。" : "リンク化を一時停止しました。");
-        } catch (_error) {
-            event.target.checked = currentSettings.enabled;
-            showStatus("オン・オフの保存に失敗しました。");
-        }
+        saveSettings(
+            { enabled },
+            enabled ? "リンク化を有効にしました。" : "リンク化を一時停止しました。",
+            "オン・オフの保存に失敗しました。"
+        );
     });
 
     for (const radio of document.querySelectorAll('input[name="displayMode"]')) {
-        radio.addEventListener("change", async (event) => {
-            try {
-                await chrome.storage.sync.set({ displayMode: event.target.value });
-                showStatus("表示形式を保存しました。");
-            } catch (_error) {
-                showStatus("表示形式の保存に失敗しました。");
-            }
+        radio.addEventListener("change", (event) => {
+            saveSettings(
+                { displayMode: event.target.value },
+                "表示形式を保存しました。",
+                "表示形式の保存に失敗しました。"
+            );
         });
     }
 
     for (const radio of document.querySelectorAll('input[name="r18Action"]')) {
-        radio.addEventListener("change", async (event) => {
-            try {
-                await chrome.storage.sync.set({ r18Action: event.target.value });
-                showStatus("クリック時の動作を保存しました。");
-            } catch (_error) {
-                showStatus("クリック時の動作の保存に失敗しました。");
-            }
+        radio.addEventListener("change", (event) => {
+            saveSettings(
+                { r18Action: event.target.value },
+                "クリック時の動作を保存しました。",
+                "クリック時の動作の保存に失敗しました。"
+            );
         });
     }
 

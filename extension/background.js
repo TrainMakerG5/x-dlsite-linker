@@ -119,11 +119,12 @@ function accessCache({ code, result, clear = false } = {}) {
         let changed = false;
 
         for (const [key, entry] of Object.entries(cache)) {
-            // キャッシュ無効時・スキーマ更新前の古いデータ・有効期限切れのエントリを破棄します。
+            // キャッシュ無効時・スキーマ更新前の古いデータ・曖昧な年齢確認結果・有効期限切れのエントリを破棄します。
             if (
                 clear ||
                 cacheDisabled ||
                 entry?.cacheVersion !== CACHE_SCHEMA_VERSION ||
+                entry?.floor === "age_confirmation" ||
                 !(entry.checkedAt + ttlMs > now)
             ) {
                 delete cache[key];
@@ -269,7 +270,8 @@ async function checkWorkFloor(code) {
             fromCache: false
         };
 
-        if (result.status === "ok") {
+        // 年齢確認ページで個別フロアを特定できなかった場合は、確認通過後に再判定できるようキャッシュしません。
+        if (result.status === "ok" && result.floor !== "age_confirmation") {
             await accessCache({ code, result });
         }
 
